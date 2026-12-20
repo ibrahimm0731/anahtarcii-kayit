@@ -1,0 +1,1269 @@
+
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Oto Anahtarcı | Araç & Anahtar Kayıt Sistemi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        navy: {
+                            950: '#070b14',
+                            900: '#0d1526',
+                            800: '#152036',
+                            700: '#1e2d4a'
+                        },
+                        amber: {
+                            450: '#f5a623'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #070b14;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+        /* Özel Kaydırma Çubuğu */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0d1526; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
+        
+        /* Plaka Görünümü */
+        .plate-badge {
+            font-family: 'Inter', monospace;
+            letter-spacing: 0.08em;
+            border: 2px solid #1e293b;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.2);
+        }
+        /* Safe Area Padding for Mobile Bottom Bar */
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 12px); }
+    </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+    <!-- BİLDİRİM (TOAST) ALANI -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- YÜKLENİYOR (LOADING) EKRANI -->
+    <div id="loading-overlay" class="fixed inset-0 bg-navy-950/90 backdrop-blur-sm z-[90] flex flex-col items-center justify-center transition-opacity duration-300">
+        <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
+        <p class="text-slate-300 font-medium text-sm" id="loading-text">Sistem bağlanıyor...</p>
+    </div>
+
+    <!-- 1. GİRİŞ VE KULLANICI SEÇİM EKRANI -->
+    <div id="auth-screen" class="hidden min-h-screen flex flex-col items-center justify-center p-4 bg-gradient-to-b from-navy-950 via-navy-900 to-navy-950">
+        <div class="w-full max-w-md bg-navy-800/90 border border-slate-700/60 rounded-3xl p-6 shadow-2xl">
+            <!-- Logo / Başlık -->
+            <div class="flex flex-col items-center mb-6">
+                <div class="w-16 h-16 bg-gradient-to-tr from-amber-500 to-orange-500 rounded-2xl flex items-center justify-center shadow-lg shadow-amber-500/20 mb-3">
+                    <i class="fa-solid fa-key text-3xl text-navy-950"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-white tracking-tight">Oto Anahtarcı</h1>
+                <p class="text-xs text-amber-400 font-medium uppercase tracking-widest mt-1">Araç & Anahtar Kayıt Sistemi</p>
+            </div>
+
+            <!-- Usta Seçimi -->
+            <div class="mb-5">
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Usta Seçiniz</label>
+                <div class="grid grid-cols-2 gap-2.5" id="staff-selector-grid">
+                    <!-- JS ile doldurulacak -->
+                </div>
+            </div>
+
+            <!-- Şifre Alanı -->
+            <div class="mb-5">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="auth-password" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Şifreniz</label>
+                    <span id="auth-status-hint" class="text-[11px] text-amber-400 font-medium"></span>
+                </div>
+                <div class="relative">
+                    <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="password" id="auth-password" placeholder="4+ haneli şifre girin" 
+                        class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl py-3.5 pl-11 pr-11 text-white placeholder-slate-500 outline-none transition">
+                    <button type="button" id="toggle-pw-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <p id="auth-info-note" class="text-[11px] text-slate-400 mt-2 leading-relaxed">
+                    İlk kez giriş yapıyorsanız belirlediğiniz şifre kaydedilecektir. Sonraki girişlerde aynı şifreyi kullanın.
+                </p>
+            </div>
+
+            <button id="login-submit-btn" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-navy-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
+                <span>Sisteme Giriş Yap</span>
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-6 text-center">Tüm cihazlar anlık olarak ortak veri tabanına bağlıdır.</p>
+    </div>
+
+    <!-- 2. ANA UYGULAMA EKRANI -->
+    <div id="app-screen" class="hidden flex-1 flex flex-col max-w-2xl mx-auto w-full pb-24">
+        
+        <!-- ÜST BAR (HEADER) -->
+        <header class="sticky top-0 z-30 bg-navy-950/90 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-amber-500 rounded-xl flex items-center justify-center text-navy-950 shadow">
+                    <i class="fa-solid fa-key text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-bold text-white leading-tight">Oto Anahtarcı</h2>
+                    <div class="flex items-center gap-1.5">
+                        <span id="online-dot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        <span class="text-[11px] text-slate-300 font-medium" id="header-user-name">Usta</span>
+                        <span id="admin-badge" class="hidden text-[9px] bg-amber-500/20 text-amber-400 border border-amber-500/40 px-1.5 py-0.2 rounded font-bold uppercase">Yönetici</span>
+                    </div>
+                </div>
+            </div>
+            <button id="logout-btn" class="text-xs font-semibold text-slate-300 hover:text-white bg-navy-800 hover:bg-navy-700 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                <i class="fa-solid fa-right-from-bracket text-amber-500"></i>
+                <span>Çıkış</span>
+            </button>
+        </header>
+
+        <!-- SEKME 1: ARA & LİSTE -->
+        <main id="tab-list" class="p-4 flex-1">
+            <!-- Özet İstatistik Satırı -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div class="bg-navy-800 border border-slate-700/60 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">Toplam Kayıt</p>
+                        <p class="text-lg font-extrabold text-white leading-tight" id="stat-total">0</p>
+                    </div>
+                </div>
+                <div class="bg-navy-800 border border-slate-700/60 rounded-2xl p-3 flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400 font-medium">Bugünkü İşlem</p>
+                        <p class="text-lg font-extrabold text-white leading-tight" id="stat-today">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hızlı Arama Çubuğu -->
+            <div class="relative mb-4">
+                <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-amber-500 text-lg"></i>
+                <input type="text" id="search-input" placeholder="Plaka veya Müşteri Adı ara... (Örn: 34 ABC)"
+                    class="w-full bg-navy-800 border-2 border-slate-700 focus:border-amber-500 rounded-2xl py-3.5 pl-12 pr-10 text-base text-white placeholder-slate-400 outline-none shadow-lg transition">
+                <button id="clear-search-btn" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Kayıt Kartları Listesi -->
+            <div id="records-list" class="flex flex-col gap-3">
+                <!-- JS ile dinamik doldurulacak -->
+            </div>
+
+            <!-- Boş Durum -->
+            <div id="empty-state" class="hidden flex-col items-center justify-center py-14 text-center">
+                <div class="w-16 h-16 bg-navy-800 rounded-full flex items-center justify-center text-slate-500 text-2xl mb-3">
+                    <i class="fa-solid fa-folder-open"></i>
+                </div>
+                <p class="text-slate-300 font-semibold">Kayıt bulunamadı</p>
+                <p class="text-xs text-slate-500 mt-1">Arama kriterini değiştirin veya yeni kayıt ekleyin.</p>
+            </div>
+        </main>
+
+        <!-- SEKME 2: YENİ KAYIT / DÜZENLEME FORMU -->
+        <main id="tab-form" class="hidden p-4 flex-1">
+            <div class="bg-navy-800 border border-slate-700/60 rounded-3xl p-5 shadow-xl">
+                <div class="flex items-center justify-between mb-5 border-b border-slate-700/80 pb-3">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                            <i class="fa-solid fa-plus" id="form-title-icon"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-white" id="form-title">Yeni Araç & Anahtar Kaydı</h3>
+                    </div>
+                    <button type="button" id="cancel-edit-btn" class="hidden text-xs text-rose-400 hover:text-rose-300 font-semibold bg-rose-500/10 px-3 py-1.5 rounded-lg">
+                        Vazgeç
+                    </button>
+                </div>
+
+                <form id="record-form" class="flex flex-col gap-4">
+                    <input type="hidden" id="edit-record-id" value="">
+
+                    <!-- Tarih ve Plaka -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tarih *</label>
+                            <input type="date" id="f-date" required
+                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Araç Plakası *</label>
+                            <input type="text" id="f-plate" required placeholder="34 ABC 123"
+                                class="w-full bg-navy-900 border-2 border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white font-bold uppercase tracking-wider outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Müşteri Adı -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Müşteri İsim Soyisim *</label>
+                        <input type="text" id="f-customer" required placeholder="Örn: Ahmet Yılmaz"
+                            class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                    </div>
+
+                    <!-- Marka / Model / Yıl -->
+                    <div class="bg-navy-900/60 border border-slate-700/80 rounded-2xl p-3.5 flex flex-col gap-3">
+                        <p class="text-[11px] font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-car"></i> Araç Bilgileri
+                        </p>
+                        
+                        <!-- Marka (Otomatik Tamamlama / Dropdown) -->
+                        <div class="relative">
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Marka * (Harf yazarak seçin)</label>
+                            <input type="text" id="f-brand" required autocomplete="off" placeholder="Örn: F yazın -> Ford"
+                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                            <!-- Marka Öneri Listesi -->
+                            <div id="brand-dropdown" class="hidden absolute left-0 right-0 top-full mt-1 bg-navy-800 border border-amber-500/50 rounded-xl shadow-2xl max-h-52 overflow-y-auto z-40"></div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <!-- Model -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model *</label>
+                                <select id="f-model" required
+                                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-3 text-white outline-none transition">
+                                    <option value="">Önce marka seçin</option>
+                                </select>
+                                <!-- Eğer listede yoksa manuel giriş -->
+                                <input type="text" id="f-model-custom" placeholder="Model yazın..."
+                                    class="hidden mt-2 w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-2.5 text-sm text-white outline-none">
+                            </div>
+                            <!-- Yıl -->
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model Yılı *</label>
+                                <select id="f-year" required
+                                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-3 text-white outline-none transition">
+                                    <!-- 2026 - 1990 JS ile doldurulacak -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diş Kodu & Pin Kodu -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Diş Kodu <span class="text-slate-500 font-normal">(İsteğe bağlı)</span></label>
+                            <input type="text" id="f-tooth" placeholder="Örn: 12345"
+                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Pin Kodu <span class="text-slate-500 font-normal">(İsteğe bağlı)</span></label>
+                            <input type="text" id="f-pin" placeholder="Örn: 0481"
+                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                        </div>
+                    </div>
+
+                    <!-- Yapılan İş ve Hızlı Etiketler -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-2">Yapılan İş * (Hızlı seçin veya yazın)</label>
+                        <div class="flex flex-wrap gap-1.5 mb-2.5" id="quick-job-tags">
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Pil Değişimi</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Yedek Anahtar</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Kayıp Anahtar</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Kumanda Kabı</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Tamir/Lehim</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Kontak Tamiri</button>
+                            <button type="button" class="job-tag bg-navy-900 hover:bg-amber-500 hover:text-navy-950 border border-slate-600 text-xs font-medium text-slate-200 px-3 py-1.5 rounded-lg transition">Kapı Kilidi</button>
+                        </div>
+                        <textarea id="f-job" rows="2" required placeholder="Yapılan işlemi detaylı yazın..."
+                            class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-white outline-none transition resize-none"></textarea>
+                    </div>
+
+                    <!-- Alınan Ücret ve Yapan Usta -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Alınan Ücret (TL) *</label>
+                            <div class="relative">
+                                <input type="number" id="f-price" required min="0" step="1" placeholder="0"
+                                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl pl-3.5 pr-9 py-3 text-white font-bold outline-none transition">
+                                <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-amber-400 font-bold text-sm">₺</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Yapan Usta</label>
+                            <select id="f-staff" required
+                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-3 text-white outline-none transition disabled:opacity-70">
+                                <!-- JS ile doldurulacak -->
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Fotoğraf Ekleme -->
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Fotoğraf <span class="text-slate-500 font-normal">(İsteğe bağlı - Kamera/Galeri)</span></label>
+                        <div class="flex items-center gap-3">
+                            <label class="flex-1 flex items-center justify-center gap-2 bg-navy-900 hover:bg-navy-700 border-2 border-dashed border-slate-600 hover:border-amber-500 rounded-xl py-3.5 px-4 cursor-pointer transition">
+                                <i class="fa-solid fa-camera text-amber-500 text-lg"></i>
+                                <span class="text-xs font-semibold text-slate-300" id="photo-label-text">Fotoğraf Çek veya Seç</span>
+                                <input type="file" id="f-photo" accept="image/*" capture="environment" class="hidden">
+                            </label>
+                            <button type="button" id="remove-photo-btn" class="hidden bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 p-3.5 rounded-xl border border-rose-500/30 transition">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </div>
+                        <!-- Önizleme -->
+                        <div id="photo-preview-wrap" class="hidden mt-3 relative rounded-xl overflow-hidden border border-slate-600 bg-navy-950">
+                            <img id="photo-preview-img" src="" alt="Önizleme" class="w-full h-44 object-contain">
+                        </div>
+                    </div>
+
+                    <!-- Kaydet Butonu -->
+                    <button type="submit" id="save-record-btn" class="mt-2 w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-navy-950 font-extrabold py-4 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2 text-base">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span id="save-btn-text">Kaydı Sisteme Kaydet</span>
+                    </button>
+                </form>
+            </div>
+        </main>
+
+        <!-- ALT NAVİGASYON BARI (MOBILE APP FEEL) -->
+        <nav class="fixed bottom-0 left-0 right-0 z-40 bg-navy-950/95 backdrop-blur-lg border-t border-slate-800 pb-safe">
+            <div class="max-w-2xl mx-auto grid grid-cols-2">
+                <button type="button" id="nav-list-btn" class="flex flex-col items-center justify-center py-3 text-amber-500 transition">
+                    <i class="fa-solid fa-magnifying-glass text-xl mb-1"></i>
+                    <span class="text-[11px] font-bold">Ara & Liste</span>
+                </button>
+                <button type="button" id="nav-form-btn" class="flex flex-col items-center justify-center py-3 text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-circle-plus text-xl mb-1"></i>
+                    <span class="text-[11px] font-bold">Yeni Kayıt</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- 3. KAYIT DETAY PENCERESİ (MODAL) -->
+    <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-navy-800 border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl flex flex-col">
+            <!-- Modal Header -->
+            <div class="sticky top-0 bg-navy-800/95 backdrop-blur border-b border-slate-700 px-5 py-4 flex items-center justify-between z-10">
+                <div class="flex items-center gap-3">
+                    <div class="bg-white text-slate-900 font-extrabold text-sm px-3 py-1 rounded-md plate-badge flex items-center gap-1.5">
+                        <span class="bg-blue-700 text-white text-[9px] px-1 py-0.5 rounded-sm -ml-1.5">TR</span>
+                        <span id="m-plate">34 ABC 123</span>
+                    </div>
+                </div>
+                <button id="close-modal-btn" class="w-9 h-9 rounded-full bg-navy-900 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal İçerik -->
+            <div class="p-5 flex flex-col gap-4">
+                <div class="flex justify-between items-start border-b border-slate-700/70 pb-3">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">Müşteri</p>
+                        <p class="text-lg font-bold text-white" id="m-customer">-</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-slate-400 font-medium">İşlem Tarihi</p>
+                        <p class="text-sm font-bold text-amber-400" id="m-date">-</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 bg-navy-900/70 p-3.5 rounded-2xl border border-slate-700/60">
+                    <div>
+                        <p class="text-[11px] text-slate-400">Araç</p>
+                        <p class="text-sm font-bold text-white" id="m-car">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400">Yapan Usta</p>
+                        <p class="text-sm font-bold text-white flex items-center gap-1.5" id="m-staff">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400">Diş Kodu</p>
+                        <p class="text-sm font-mono font-bold text-amber-300" id="m-tooth">-</p>
+                    </div>
+                    <div>
+                        <p class="text-[11px] text-slate-400">Pin Kodu</p>
+                        <p class="text-sm font-mono font-bold text-amber-300" id="m-pin">-</p>
+                    </div>
+                </div>
+
+                <div class="bg-navy-900/70 p-3.5 rounded-2xl border border-slate-700/60">
+                    <p class="text-[11px] text-slate-400 mb-1">Yapılan İş</p>
+                    <p class="text-sm text-white font-medium leading-relaxed whitespace-pre-wrap" id="m-job">-</p>
+                </div>
+
+                <div class="flex items-center justify-between bg-emerald-500/10 border border-emerald-500/30 p-3.5 rounded-2xl">
+                    <span class="text-xs font-semibold text-emerald-300">Alınan Ücret</span>
+                    <span class="text-xl font-extrabold text-emerald-400" id="m-price">0 ₺</span>
+                </div>
+
+                <!-- Fotoğraf -->
+                <div id="m-photo-section" class="hidden">
+                    <p class="text-[11px] text-slate-400 mb-1.5">Kayıt Fotoğrafı (Büyütmek için dokunun)</p>
+                    <img id="m-photo" src="" alt="Anahtar Fotoğrafı" class="w-full max-h-60 object-contain bg-navy-950 rounded-2xl border border-slate-700 cursor-zoom-in">
+                </div>
+
+                <!-- Sadece Yönetici (İbrahim) Butonları -->
+                <div id="admin-actions" class="hidden grid grid-cols-2 gap-3 pt-2 border-t border-slate-700/70">
+                    <button id="m-edit-btn" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>Düzenle</span>
+                    </button>
+                    <button id="m-delete-btn" class="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/40 font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="fa-solid fa-trash"></i>
+                        <span>Sil</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SİLME ONAY PENCERESİ (alert/confirm yerine özel modal) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-navy-800 border border-slate-700 rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center">
+            <div class="w-14 h-14 bg-rose-500/20 text-rose-400 rounded-full flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h4 class="text-lg font-bold text-white mb-1">Kaydı Silmek İstiyor Musunuz?</h4>
+            <p class="text-xs text-slate-400 mb-5">Bu işlem geri alınamaz. Tüm ustalarda bu kayıt silinecektir.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button id="confirm-cancel-btn" class="bg-navy-900 text-slate-300 font-semibold py-3 rounded-xl border border-slate-700">Vazgeç</button>
+                <button id="confirm-ok-btn" class="bg-rose-600 hover:bg-rose-500 text-white font-bold py-3 rounded-xl">Evet, Sil</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. TAM EKRAN FOTOĞRAF GÖRÜNTÜLEYİCİ -->
+    <div id="lightbox-modal" class="hidden fixed inset-0 z-[80] bg-black/95 flex items-center justify-center p-2">
+        <button id="close-lightbox-btn" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-white/15 text-white flex items-center justify-center text-xl">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] object-contain rounded-lg">
+    </div>
+
+    <!-- FIREBASE & UYGULAMA MANTIĞI -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, 
+            collection, onSnapshot 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // 1. VERİ SETLERİ (USTALAR VE ARAÇ MARKA/MODELLERİ)
+        // ============================================================
+        const STAFF_LIST = [
+            { name: "Hasan", isAdmin: false },
+            { name: "Sabit", isAdmin: false },
+            { name: "Bilal", isAdmin: false },
+            { name: "Mahmut", isAdmin: false },
+            { name: "İbrahim", isAdmin: true },
+            { name: "Doruk", isAdmin: false }
+        ];
+
+        const CAR_DATA = {
+            "Alfa Romeo": ["Giulietta", "Giulia", "Stelvio", "Tonale", "147", "156", "159", "MiTo"],
+            "Audi": ["A1", "A3", "A4", "A5", "A6", "A7", "A8", "Q2", "Q3", "Q5", "Q7", "Q8", "TT"],
+            "BMW": ["1 Serisi", "2 Serisi", "3 Serisi (320/316)", "4 Serisi", "5 Serisi (520/525)", "7 Serisi", "X1", "X2", "X3", "X5", "X6"],
+            "Chevrolet": ["Aveo", "Cruze", "Captiva", "Kalos", "Lacetti", "Spark", "Trax"],
+            "Citroen": ["C1", "C3", "C3 Aircross", "C4", "C4 Cactus", "C4X", "C5", "C5 Aircross", "C-Elysee", "Berlingo", "Jumper", "Jumpy", "Nemo"],
+            "Cupra": ["Formentor", "Leon", "Ateca", "Born"],
+            "Dacia": ["Duster", "Sandero", "Stepway", "Logan", "Lodgy", "Dokker", "Jogger", "Spring"],
+            "Fiat": ["Egea", "Doblo", "Fiorino", "Linea", "Punto", "Panda", "500", "500X", "500L", "Albea", "Palio", "Bravo", "Ducato", "Scudo"],
+            "Ford": ["Focus", "Fiesta", "Mondeo", "Transit", "Courier", "Connect", "Custom", "Kuga", "Puma", "B-Max", "C-Max", "S-Max", "Ranger"],
+            "Honda": ["Civic", "Jazz", "Accord", "CR-V", "HR-V", "City", "ZR-V"],
+            "Hyundai": ["i10", "i20", "i30", "Accent Blue", "Accent Era", "Elantra", "Tucson", "Kona", "Bayon", "Santa Fe", "H100", "Staria"],
+            "Isuzu": ["D-Max", "NPR", "NLR"],
+            "Iveco": ["Daily"],
+            "Jeep": ["Renegade", "Compass", "Avenger", "Cherokee", "Grand Cherokee", "Wrangler"],
+            "Kia": ["Picanto", "Rio", "Ceed", "Cerato", "Stonic", "Sportage", "Sorento", "Niro", "Bongo"],
+            "Land Rover": ["Range Rover", "Range Rover Sport", "Evoque", "Velar", "Discovery", "Freelander"],
+            "Mazda": ["Mazda 2", "Mazda 3", "Mazda 6", "CX-3", "CX-5", "CX-30"],
+            "Mercedes-Benz": ["A180", "A200", "B180", "C180", "C200", "C220", "CLA", "E200", "E220", "E250", "E300", "GLA", "GLC", "GLE", "S Serisi", "Vito", "Sprinter", "Citan"],
+            "MG": ["ZS", "HS", "MG4"],
+            "Mini": ["Cooper", "Countryman", "Clubman", "One"],
+            "Mitsubishi": ["L200", "ASX", "Outlander", "Space Star", "Lancer", "Colt", "Canter"],
+            "Nissan": ["Qashqai", "Juke", "X-Trail", "Micra", "Navara", "Note"],
+            "Opel": ["Corsa", "Astra", "Insignia", "Mokka", "Crossland", "Grandland", "Combo", "Vivaro", "Vectra", "Meriva", "Zafira"],
+            "Peugeot": ["107", "206", "207", "208", "301", "307", "308", "407", "408", "508", "2008", "3008", "5008", "Partner", "Rifter", "Expert", "Boxer", "Bipper"],
+            "Porsche": ["Cayenne", "Macan", "Panamera", "Taycan", "911"],
+            "Renault": ["Clio", "Megane", "Fluence", "Symbol", "Taliant", "Captur", "Kadjar", "Austral", "Talisman", "Kangoo", "Master", "Trafic", "Scenic", "Laguna"],
+            "Seat": ["Ibiza", "Leon", "Arona", "Ateca", "Toledo", "Altea", "Tarraco"],
+            "Skoda": ["Fabia", "Scala", "Octavia", "Superb", "Kamiq", "Karoq", "Kodiaq", "Rapid", "Yeti"],
+            "Smart": ["Fortwo", "Forfour"],
+            "SsangYong": ["Torres", "Korando", "Tivoli", "Rexton", "Musso"],
+            "Subaru": ["XV", "Forester", "Impreza", "Outback"],
+            "Suzuki": ["Swift", "Vitara", "S-Cross", "Jimny", "Ignis"],
+            "Tesla": ["Model Y", "Model 3", "Model S", "Model X"],
+            "Togg": ["T10X"],
+            "Toyota": ["Corolla", "Yaris", "Yaris Cross", "C-HR", "Auris", "Avensis", "RAV4", "Hilux", "Proace City", "Land Cruiser"],
+            "Volkswagen": ["Polo", "Golf", "Jetta", "Passat", "Arteon", "T-Cross", "T-Roc", "Taigo", "Tiguan", "Touareg", "Caddy", "Transporter", "Caravelle", "Crafter", "Amarok"],
+            "Volvo": ["S40", "S60", "S90", "V40", "V60", "XC40", "XC60", "XC90"]
+        };
+
+        // ============================================================
+        // 2. FIREBASE BAŞLATMA
+        // ============================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'oto-anahtarci-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, db, auth, currentUser = null;
+        let currentStaff = null; // { name, isAdmin }
+        let selectedStaffForLogin = null;
+        let allRecords = [];
+        let unsubscribeRecords = null;
+        let activeDetailRecord = null;
+        let compressedPhotoBase64 = "";
+
+        // DOM Yardımcıları
+        const $ = (id) => document.getElementById(id);
+
+        function showToast(message, type = 'success') {
+            const container = $('toast-container');
+            const colors = {
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                error: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-amber-500 text-navy-950 border-amber-300'
+            };
+            const el = document.createElement('div');
+            el.className = `px-4 py-3 rounded-xl border shadow-xl font-semibold text-xs flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${message}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3200);
+        }
+
+        function setLoading(show, text = "İşlem yapılıyor...") {
+            const overlay = $('loading-overlay');
+            $('loading-text').textContent = text;
+            if (show) {
+                overlay.classList.remove('hidden');
+            } else {
+                overlay.classList.add('hidden');
+            }
+        }
+
+        // Şifre Hash (Basit SHA-256)
+        async function hashPassword(str) {
+            const msgBuffer = new TextEncoder().encode(str + "_anahtarci_salt");
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // Bugünün tarihini YYYY-MM-DD ver
+        function getTodayISO() {
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
+        function formatDateTR(isoStr) {
+            if (!isoStr) return "-";
+            const parts = isoStr.split("-");
+            if (parts.length !== 3) return isoStr;
+            return `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        // Plaka Otomatik Formatla
+        function formatPlate(val) {
+            return val.toUpperCase().replace(/[^A-Z0-9\sÇĞİÖŞÜ]/g, '').replace(/\s+/g, ' ').trim();
+        }
+
+        // ============================================================
+        // 3. SİSTEM BAŞLATMA & AUTH
+        // ============================================================
+        async function initApp() {
+            try {
+                if (!firebaseConfig) {
+                    setLoading(false);
+                    showToast("Veri tabanı ayarları bulunamadı. Lütfen bağlantıyı kontrol edin.", "error");
+                    return;
+                }
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+
+                setupUI();
+                
+                // Cihazda kayıtlı usta var mı? (Oturum hatırlama)
+                const savedStaffName = localStorage.getItem('oto_anahtarci_staff');
+                if (savedStaffName) {
+                    const found = STAFF_LIST.find(s => s.name === savedStaffName);
+                    if (found) {
+                        enterApp(found);
+                        setLoading(false);
+                        return;
+                    }
+                }
+                
+                // Yoksa giriş ekranını göster
+                $('auth-screen').classList.remove('hidden');
+                setLoading(false);
+            } catch (err) {
+                console.error("Başlatma hatası:", err);
+                setLoading(false);
+                showToast("Bağlantı hatası! İnternetinizi kontrol edin.", "error");
+                $('auth-screen').classList.remove('hidden');
+            }
+        }
+
+        // ============================================================
+        // 4. UI KURULUMU
+        // ============================================================
+        function setupUI() {
+            // Usta Seçim Butonları (Giriş Ekranı)
+            const grid = $('staff-selector-grid');
+            grid.innerHTML = '';
+            STAFF_LIST.forEach(staff => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'staff-btn bg-navy-900 hover:bg-navy-700 border border-slate-600 rounded-xl p-3 text-left transition flex items-center justify-between';
+                btn.innerHTML = `
+                    <span class="font-bold text-sm text-white">${staff.name}</span>
+                    ${staff.isAdmin ? '<i class="fa-solid fa-crown text-amber-400 text-xs" title="Yönetici"></i>' : '<i class="fa-solid fa-user text-slate-500 text-xs"></i>'}
+                `;
+                btn.onclick = () => selectStaffForLogin(staff, btn);
+                grid.appendChild(btn);
+            });
+
+            // Şifre Göster/Gizle
+            $('toggle-pw-btn').onclick = () => {
+                const input = $('auth-password');
+                const icon = $('toggle-pw-btn').querySelector('i');
+                if (input.type === 'password') {
+                    input.type = 'text';
+                    icon.className = 'fa-solid fa-eye-slash';
+                } else {
+                    input.type = 'password';
+                    icon.className = 'fa-solid fa-eye';
+                }
+            };
+
+            // Giriş Yap
+            $('login-submit-btn').onclick = handleLogin;
+
+            // Çıkış Yap
+            $('logout-btn').onclick = () => {
+                localStorage.removeItem('oto_anahtarci_staff');
+                currentStaff = null;
+                if (unsubscribeRecords) unsubscribeRecords();
+                $('app-screen').classList.add('hidden');
+                $('auth-screen').classList.remove('hidden');
+                $('auth-password').value = '';
+                showToast("Başarıyla çıkış yapıldı.", "info");
+            };
+
+            // Yıl Seçici (2026 - 1990)
+            const yearSelect = $('f-year');
+            yearSelect.innerHTML = '<option value="">Yıl seçin</option>';
+            for (let y = 2026; y >= 1990; y--) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                yearSelect.appendChild(opt);
+            }
+
+            // Form Yapan Usta Seçici
+            const staffSelect = $('f-staff');
+            staffSelect.innerHTML = '';
+            STAFF_LIST.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.name;
+                opt.textContent = s.name + (s.isAdmin ? ' (Yönetici)' : '');
+                staffSelect.appendChild(opt);
+            });
+
+            // Bugünün tarihini varsayılan yap
+            $('f-date').value = getTodayISO();
+
+            // Marka Otomatik Arama / Dropdown
+            setupBrandAutocomplete();
+
+            // Hızlı İşlem Etiketleri
+            document.querySelectorAll('.job-tag').forEach(btn => {
+                btn.onclick = () => {
+                    const txt = btn.textContent.trim();
+                    const jobInput = $('f-job');
+                    if (!jobInput.value.trim()) {
+                        jobInput.value = txt;
+                    } else if (!jobInput.value.includes(txt)) {
+                        jobInput.value = jobInput.value.trim() + ", " + txt;
+                    }
+                    jobInput.focus();
+                };
+            });
+
+            // Plaka yazarken büyük harfe çevir
+            $('f-plate').addEventListener('input', (e) => {
+                const start = e.target.selectionStart;
+                e.target.value = e.target.value.toUpperCase();
+                e.target.setSelectionRange(start, start);
+            });
+
+            // Fotoğraf Seçimi & Sıkıştırma
+            $('f-photo').addEventListener('change', handlePhotoUpload);
+            $('remove-photo-btn').onclick = clearPhoto;
+
+            // Form Kaydet
+            $('record-form').addEventListener('submit', handleSaveRecord);
+            $('cancel-edit-btn').onclick = () => {
+                resetForm();
+                switchTab('list');
+            };
+
+            // Navigasyon
+            $('nav-list-btn').onclick = () => switchTab('list');
+            $('nav-form-btn').onclick = () => {
+                resetForm();
+                switchTab('form');
+            };
+
+            // Arama
+            $('search-input').addEventListener('input', (e) => {
+                $('clear-search-btn').classList.toggle('hidden', !e.target.value);
+                renderRecords();
+            });
+            $('clear-search-btn').onclick = () => {
+                $('search-input').value = '';
+                $('clear-search-btn').classList.add('hidden');
+                renderRecords();
+            };
+
+            // Modallar
+            $('close-modal-btn').onclick = () => $('detail-modal').classList.add('hidden');
+            $('detail-modal').onclick = (e) => {
+                if (e.target === $('detail-modal')) $('detail-modal').classList.add('hidden');
+            };
+            $('m-photo').onclick = () => {
+                $('lightbox-img').src = $('m-photo').src;
+                $('lightbox-modal').classList.remove('hidden');
+            };
+            $('close-lightbox-btn').onclick = () => $('lightbox-modal').classList.add('hidden');
+            $('lightbox-modal').onclick = (e) => {
+                if (e.target === $('lightbox-modal')) $('lightbox-modal').classList.add('hidden');
+            };
+
+            // Yönetici Düzenle / Sil
+            $('m-edit-btn').onclick = () => {
+                if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+                $('detail-modal').classList.add('hidden');
+                loadRecordIntoForm(activeDetailRecord);
+                switchTab('form');
+            };
+            $('m-delete-btn').onclick = () => {
+                if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+                $('confirm-modal').classList.remove('hidden');
+            };
+            $('confirm-cancel-btn').onclick = () => $('confirm-modal').classList.add('hidden');
+            $('confirm-ok-btn').onclick = handleDeleteRecord;
+        }
+
+        async function selectStaffForLogin(staff, btnEl) {
+            selectedStaffForLogin = staff;
+            document.querySelectorAll('.staff-btn').forEach(b => {
+                b.className = 'staff-btn bg-navy-900 hover:bg-navy-700 border border-slate-600 rounded-xl p-3 text-left transition flex items-center justify-between';
+            });
+            btnEl.className = 'staff-btn bg-amber-500/20 border-2 border-amber-500 rounded-xl p-3 text-left transition flex items-center justify-between';
+
+            // Firestore'da şifre var mı kontrol et
+            if (!currentUser) return;
+            try {
+                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'staff_users', staff.name);
+                const snap = await getDoc(userRef);
+                if (snap.exists() && snap.data().passwordHash) {
+                    $('auth-status-hint').textContent = "Kayıtlı şifrenizi girin";
+                } else {
+                    $('auth-status-hint').textContent = "İlk giriş: Şifre belirleyin";
+                }
+            } catch (e) {
+                console.log(e);
+            }
+        }
+
+        async function handleLogin() {
+            if (!selectedStaffForLogin) {
+                showToast("Lütfen listeden isminizi seçin!", "error");
+                return;
+            }
+            const pw = $('auth-password').value.trim();
+            if (pw.length < 4) {
+                showToast("Şifre en az 4 karakter olmalıdır.", "error");
+                return;
+            }
+            if (!currentUser) {
+                showToast("Sunucu bağlantısı henüz kurulmadı.", "error");
+                return;
+            }
+
+            setLoading(true, "Giriş kontrol ediliyor...");
+            try {
+                const hashed = await hashPassword(pw);
+                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'staff_users', selectedStaffForLogin.name);
+                const snap = await getDoc(userRef);
+
+                if (snap.exists() && snap.data().passwordHash) {
+                    if (snap.data().passwordHash !== hashed) {
+                        setLoading(false);
+                        showToast("Hatalı şifre! Lütfen tekrar deneyin.", "error");
+                        return;
+                    }
+                } else {
+                    // İlk giriş: Şifreyi oluştur
+                    await setDoc(userRef, {
+                        name: selectedStaffForLogin.name,
+                        isAdmin: selectedStaffForLogin.isAdmin,
+                        passwordHash: hashed,
+                        createdAt: new Date().toISOString()
+                    });
+                    showToast("Şifreniz başarıyla oluşturuldu!", "success");
+                }
+
+                localStorage.setItem('oto_anahtarci_staff', selectedStaffForLogin.name);
+                enterApp(selectedStaffForLogin);
+            } catch (err) {
+                console.error(err);
+                showToast("Giriş sırasında hata oluştu. İnternetinizi kontrol edin.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function enterApp(staff) {
+            currentStaff = staff;
+            $('auth-screen').classList.add('hidden');
+            $('app-screen').classList.remove('hidden');
+            $('header-user-name').textContent = staff.name;
+            $('admin-badge').classList.toggle('hidden', !staff.isAdmin);
+            
+            // Yapan usta kutusunu ayarla
+            $('f-staff').value = staff.name;
+            $('f-staff').disabled = !staff.isAdmin;
+
+            switchTab('list');
+            listenToRecords();
+        }
+
+        function switchTab(tab) {
+            const isList = tab === 'list';
+            $('tab-list').classList.toggle('hidden', !isList);
+            $('tab-form').classList.toggle('hidden', isList);
+
+            $('nav-list-btn').className = `flex flex-col items-center justify-center py-3 transition ${isList ? 'text-amber-500' : 'text-slate-400 hover:text-white'}`;
+            $('nav-form-btn').className = `flex flex-col items-center justify-center py-3 transition ${!isList ? 'text-amber-500' : 'text-slate-400 hover:text-white'}`;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // 5. MARKA & MODEL OTOMATİK TAMAMLAMA
+        // ============================================================
+        function setupBrandAutocomplete() {
+            const brandInput = $('f-brand');
+            const dropdown = $('brand-dropdown');
+            const modelSelect = $('f-model');
+            const customModel = $('f-model-custom');
+            const brands = Object.keys(CAR_DATA);
+
+            function renderBrandOptions(query) {
+                const q = query.trim().toLowerCase();
+                const filtered = brands.filter(b => b.toLowerCase().includes(q));
+                // Baş harfi eşleşenleri öne al
+                filtered.sort((a, b) => {
+                    const aStart = a.toLowerCase().startsWith(q) ? 0 : 1;
+                    const bStart = b.toLowerCase().startsWith(q) ? 0 : 1;
+                    return aStart - bStart || a.localeCompare(b, 'tr');
+                });
+
+                dropdown.innerHTML = '';
+                if (filtered.length === 0) {
+                    dropdown.classList.add('hidden');
+                    return;
+                }
+                filtered.forEach(brand => {
+                    const item = document.createElement('button');
+                    item.type = 'button';
+                    item.className = 'w-full text-left px-4 py-2.5 text-sm text-white hover:bg-amber-500 hover:text-navy-950 font-medium border-b border-slate-700/50 last:border-0 transition';
+                    item.textContent = brand;
+                    item.onclick = () => {
+                        brandInput.value = brand;
+                        dropdown.classList.add('hidden');
+                        populateModels(brand);
+                    };
+                    dropdown.appendChild(item);
+                });
+                dropdown.classList.remove('hidden');
+            }
+
+            brandInput.addEventListener('input', (e) => renderBrandOptions(e.target.value));
+            brandInput.addEventListener('focus', () => renderBrandOptions(brandInput.value));
+
+            document.addEventListener('click', (e) => {
+                if (!brandInput.contains(e.target) && !dropdown.contains(e.target)) {
+                    dropdown.classList.add('hidden');
+                }
+            });
+
+            modelSelect.addEventListener('change', () => {
+                if (modelSelect.value === '__OTHER__') {
+                    customModel.classList.remove('hidden');
+                    customModel.required = true;
+                    customModel.focus();
+                } else {
+                    customModel.classList.add('hidden');
+                    customModel.required = false;
+                }
+            });
+        }
+
+        function populateModels(brandName, selectedModel = "") {
+            const modelSelect = $('f-model');
+            const customModel = $('f-model-custom');
+            modelSelect.innerHTML = '<option value="">Model seçin</option>';
+            customModel.classList.add('hidden');
+            customModel.required = false;
+
+            const models = CAR_DATA[brandName] || [];
+            let found = false;
+            models.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.textContent = m;
+                if (m === selectedModel) {
+                    opt.selected = true;
+                    found = true;
+                }
+                modelSelect.appendChild(opt);
+            });
+
+            const otherOpt = document.createElement('option');
+            otherOpt.value = '__OTHER__';
+            otherOpt.textContent = 'Diğer (Manuel Yaz)';
+            modelSelect.appendChild(otherOpt);
+
+            if (selectedModel && !found) {
+                modelSelect.value = '__OTHER__';
+                customModel.value = selectedModel;
+                customModel.classList.remove('hidden');
+                customModel.required = true;
+            }
+        }
+
+        // ============================================================
+        // 6. FOTOĞRAF SIKIŞTIRMA (BASE64)
+        // ============================================================
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxDim = 900; // Firestore 1MB limiti için ideal sıkıştırma
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+                    compressedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.65);
+
+                    $('photo-preview-img').src = compressedPhotoBase64;
+                    $('photo-preview-wrap').classList.remove('hidden');
+                    $('remove-photo-btn').classList.remove('hidden');
+                    $('photo-label-text').textContent = "Fotoğrafı Değiştir";
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearPhoto() {
+            compressedPhotoBase64 = "";
+            $('f-photo').value = '';
+            $('photo-preview-img').src = '';
+            $('photo-preview-wrap').classList.add('hidden');
+            $('remove-photo-btn').classList.add('hidden');
+            $('photo-label-text').textContent = "Fotoğraf Çek veya Seç";
+        }
+
+        // ============================================================
+        // 7. FIRESTORE GERÇEK ZAMANLI KAYITLAR
+        // ============================================================
+        function listenToRecords() {
+            if (!currentUser) return;
+            if (unsubscribeRecords) unsubscribeRecords();
+
+            const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'key_records');
+            unsubscribeRecords = onSnapshot(colRef, (snapshot) => {
+                const items = [];
+                snapshot.forEach(docSnap => {
+                    items.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                // Tarihe göre en yeniden eskiye sırala (JS belleğinde)
+                items.sort((a, b) => {
+                    const da = (a.date || '') + (a.createdAt || '');
+                    const db_ = (b.date || '') + (b.createdAt || '');
+                    return db_.localeCompare(da);
+                });
+                allRecords = items;
+                updateStats();
+                renderRecords();
+            }, (err) => {
+                console.error("Dinleme hatası:", err);
+                showToast("Kayıtlar alınırken bağlantı hatası oluştu.", "error");
+            });
+        }
+
+        function updateStats() {
+            $('stat-total').textContent = allRecords.length;
+            const today = getTodayISO();
+            const todayCount = allRecords.filter(r => r.date === today).length;
+            $('stat-today').textContent = todayCount;
+        }
+
+        function renderRecords() {
+            const listEl = $('records-list');
+            const emptyEl = $('empty-state');
+            const q = $('search-input').value.trim().toLowerCase().replace(/\s+/g, '');
+
+            const filtered = allRecords.filter(r => {
+                if (!q) return true;
+                const plateNorm = (r.plate || '').toLowerCase().replace(/\s+/g, '');
+                const custNorm = (r.customer || '').toLowerCase().replace(/\s+/g, '');
+                const carNorm = `${r.brand || ''} ${r.model || ''}`.toLowerCase().replace(/\s+/g, '');
+                return plateNorm.includes(q) || custNorm.includes(q) || carNorm.includes(q);
+            });
+
+            listEl.innerHTML = '';
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                emptyEl.classList.add('flex');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+            emptyEl.classList.remove('flex');
+
+            filtered.forEach(rec => {
+                const card = document.createElement('div');
+                card.className = 'bg-navy-800 hover:bg-navy-700/80 border border-slate-700/80 active:scale-[0.99] rounded-2xl p-4 shadow-md cursor-pointer transition flex flex-col gap-2.5';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="bg-white text-slate-900 font-extrabold text-sm px-2.5 py-1 rounded plate-badge flex items-center gap-1.5">
+                            <span class="bg-blue-700 text-white text-[8px] px-1 py-0.5 rounded-sm -ml-1">TR</span>
+                            <span>${rec.plate || '-'}</span>
+                        </div>
+                        <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+                            ${formatDateTR(rec.date)}
+                        </span>
+                    </div>
+
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <p class="font-bold text-white text-base leading-tight">${rec.customer || '-'}</p>
+                            <p class="text-xs text-slate-300 font-medium mt-0.5">${rec.brand || ''} ${rec.model || ''} ${rec.year || ''}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-base font-extrabold text-emerald-400">${Number(rec.price || 0).toLocaleString('tr-TR')} ₺</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-700/60">
+                        <p class="text-xs text-slate-300 line-clamp-1 flex items-center gap-1.5">
+                            <i class="fa-solid fa-wrench text-amber-500 text-[10px]"></i>
+                            <span>${rec.job || '-'}</span>
+                        </p>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${rec.photo ? '<i class="fa-solid fa-image text-sky-400 text-xs" title="Fotoğraflı"></i>' : ''}
+                            <span class="text-[11px] font-semibold text-slate-300 bg-navy-900 px-2 py-0.5 rounded-md border border-slate-700">
+                                ${rec.staff || '-'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                card.onclick = () => openDetailModal(rec);
+                listEl.appendChild(card);
+            });
+        }
+
+        function openDetailModal(rec) {
+            activeDetailRecord = rec;
+            $('m-plate').textContent = rec.plate || '-';
+            $('m-customer').textContent = rec.customer || '-';
+            $('m-date').textContent = formatDateTR(rec.date);
+            $('m-car').textContent = `${rec.brand || ''} ${rec.model || ''} (${rec.year || '-'})`;
+            $('m-staff').textContent = rec.staff || '-';
+            $('m-tooth').textContent = rec.toothCode || 'Yok';
+            $('m-pin').textContent = rec.pinCode || 'Yok';
+            $('m-job').textContent = rec.job || '-';
+            $('m-price').textContent = `${Number(rec.price || 0).toLocaleString('tr-TR')} ₺`;
+
+            if (rec.photo) {
+                $('m-photo').src = rec.photo;
+                $('m-photo-section').classList.remove('hidden');
+            } else {
+                $('m-photo-section').classList.add('hidden');
+            }
+
+            // Sadece İbrahim (Yönetici) Düzenle/Sil görebilir
+            $('admin-actions').classList.toggle('hidden', !currentStaff?.isAdmin);
+            $('detail-modal').classList.remove('hidden');
+        }
+
+        // ============================================================
+        // 8. KAYIT EKLEME / GÜNCELLEME / SİLME
+        // ============================================================
+        function resetForm() {
+            $('record-form').reset();
+            $('edit-record-id').value = '';
+            $('f-date').value = getTodayISO();
+            if (currentStaff) {
+                $('f-staff').value = currentStaff.name;
+            }
+            $('form-title').textContent = 'Yeni Araç & Anahtar Kaydı';
+            $('form-title-icon').className = 'fa-solid fa-plus';
+            $('save-btn-text').textContent = 'Kaydı Sisteme Kaydet';
+            $('cancel-edit-btn').classList.add('hidden');
+            $('f-model').innerHTML = '<option value="">Önce marka seçin</option>';
+            $('f-model-custom').classList.add('hidden');
+            clearPhoto();
+        }
+
+        function loadRecordIntoForm(rec) {
+            $('edit-record-id').value = rec.id;
+            $('f-date').value = rec.date || getTodayISO();
+            $('f-plate').value = rec.plate || '';
+            $('f-customer').value = rec.customer || '';
+            $('f-brand').value = rec.brand || '';
+            populateModels(rec.brand || '', rec.model || '');
+            $('f-year').value = rec.year || '';
+            $('f-tooth').value = rec.toothCode || '';
+            $('f-pin').value = rec.pinCode || '';
+            $('f-job').value = rec.job || '';
+            $('f-price').value = rec.price || 0;
+            $('f-staff').value = rec.staff || currentStaff?.name || '';
+
+            if (rec.photo) {
+                compressedPhotoBase64 = rec.photo;
+                $('photo-preview-img').src = rec.photo;
+                $('photo-preview-wrap').classList.remove('hidden');
+                $('remove-photo-btn').classList.remove('hidden');
+                $('photo-label-text').textContent = "Fotoğrafı Değiştir";
+            } else {
+                clearPhoto();
+            }
+
+            $('form-title').textContent = 'Kaydı Düzenle (Yönetici)';
+            $('form-title-icon').className = 'fa-solid fa-pen-to-square';
+            $('save-btn-text').textContent = 'Değişiklikleri Güncelle';
+            $('cancel-edit-btn').classList.remove('hidden');
+        }
+
+        async function handleSaveRecord(e) {
+            e.preventDefault();
+            if (!currentUser) {
+                showToast("Bağlantı yok!", "error");
+                return;
+            }
+
+            const editId = $('edit-record-id').value;
+            const modelVal = $('f-model').value === '__OTHER__' ? $('f-model-custom').value.trim() : $('f-model').value;
+
+            const payload = {
+                date: $('f-date').value,
+                plate: formatPlate($('f-plate').value),
+                customer: $('f-customer').value.trim(),
+                brand: $('f-brand').value.trim(),
+                model: modelVal,
+                year: $('f-year').value,
+                toothCode: $('f-tooth').value.trim(),
+                pinCode: $('f-pin').value.trim(),
+                job: $('f-job').value.trim(),
+                price: Number($('f-price').value) || 0,
+                staff: $('f-staff').value || currentStaff.name,
+                photo: compressedPhotoBase64 || "",
+                updatedAt: new Date().toISOString()
+            };
+
+            setLoading(true, editId ? "Kayıt güncelleniyor..." : "Kayıt ekleniyor...");
+            try {
+                if (editId) {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'key_records', editId);
+                    await updateDoc(docRef, payload);
+                    showToast("Kayıt başarıyla güncellendi!", "success");
+                } else {
+                    payload.createdAt = new Date().toISOString();
+                    const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'key_records');
+                    await addDoc(colRef, payload);
+                    showToast("Yeni araç kaydı eklendi!", "success");
+                }
+                resetForm();
+                switchTab('list');
+            } catch (err) {
+                console.error(err);
+                showToast("Kayıt yapılamadı! Fotoğraf çok büyük veya internet kesik olabilir.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        async function handleDeleteRecord() {
+            if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+            $('confirm-modal').classList.add('hidden');
+            setLoading(true, "Kayıt siliniyor...");
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'key_records', activeDetailRecord.id);
+                await deleteDoc(docRef);
+                $('detail-modal').classList.add('hidden');
+                activeDetailRecord = null;
+                showToast("Kayıt silindi.", "info");
+            } catch (err) {
+                console.error(err);
+                showToast("Silme işlemi başarısız oldu.", "error");
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        // Uygulamayı başlat
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
