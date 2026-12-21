@@ -41,10 +41,27 @@ service cloud.firestore {
         && hasApprovedAccess();
       allow create: if app == 'oto-anahtarci-app'
         && collection == 'key_records'
-        && hasApprovedAccess();
-      allow update, delete: if app == 'oto-anahtarci-app'
+        && hasApprovedAccess()
+        && request.resource.data.createdByUid == request.auth.uid;
+      allow update: if app == 'oto-anahtarci-app'
         && collection == 'key_records'
-        && isAdmin();
+        && (
+          isAdmin()
+          || (
+            hasApprovedAccess()
+            && resource.data.createdByUid == request.auth.uid
+            && request.resource.data.createdByUid == request.auth.uid
+          )
+        );
+      allow delete: if app == 'oto-anahtarci-app'
+        && collection == 'key_records'
+        && (
+          isAdmin()
+          || (
+            hasApprovedAccess()
+            && resource.data.createdByUid == request.auth.uid
+          )
+        );
     }
   }
 }

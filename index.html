@@ -258,8 +258,8 @@
                         <div class="grid grid-cols-2 gap-3">
                             <!-- Model -->
                             <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model *</label>
-                                <select id="f-model" required
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model <span class="text-slate-500 font-normal">(İsteğe bağlı)</span></label>
+                                <select id="f-model"
                                     class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-3 text-white outline-none transition">
                                     <option value="">Önce marka seçin</option>
                                 </select>
@@ -269,8 +269,8 @@
                             </div>
                             <!-- Yıl -->
                             <div>
-                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model Yılı *</label>
-                                <select id="f-year" required
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Model Yılı <span class="text-slate-500 font-normal">(İsteğe bağlı)</span></label>
+                                <select id="f-year"
                                     class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3 py-3 text-white outline-none transition">
                                     <!-- 2026 - 1990 JS ile doldurulacak -->
                                 </select>
@@ -434,7 +434,7 @@
                     <img id="m-photo" src="" alt="Anahtar Fotoğrafı" class="w-full max-h-60 object-contain bg-navy-950 rounded-2xl border border-slate-700 cursor-zoom-in">
                 </div>
 
-                <!-- Sadece Yönetici (İbrahim) Butonları -->
+                <!-- Kayıt sahibi veya yönetici butonları -->
                 <div id="admin-actions" class="hidden grid grid-cols-2 gap-3 pt-2 border-t border-slate-700/70">
                     <button id="m-edit-btn" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/40 font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition">
                         <i class="fa-solid fa-pen-to-square"></i>
@@ -798,15 +798,15 @@
                 if (e.target === $('lightbox-modal')) $('lightbox-modal').classList.add('hidden');
             };
 
-            // Yönetici Düzenle / Sil
+            // Kayıt sahibi veya yönetici düzenleyebilir/silebilir
             $('m-edit-btn').onclick = () => {
-                if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+                if (!canManageRecord(activeDetailRecord)) return;
                 $('detail-modal').classList.add('hidden');
                 loadRecordIntoForm(activeDetailRecord);
                 switchTab('form');
             };
             $('m-delete-btn').onclick = () => {
-                if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+                if (!canManageRecord(activeDetailRecord)) return;
                 $('confirm-modal').classList.remove('hidden');
             };
             $('confirm-cancel-btn').onclick = () => $('confirm-modal').classList.add('hidden');
@@ -1049,7 +1049,7 @@
             modelSelect.addEventListener('change', () => {
                 if (modelSelect.value === '__OTHER__') {
                     customModel.classList.remove('hidden');
-                    customModel.required = true;
+                    customModel.required = false;
                     customModel.focus();
                 } else {
                     customModel.classList.add('hidden');
@@ -1239,6 +1239,13 @@
             });
         }
 
+        function canManageRecord(record) {
+            return !!record && !!currentStaff && (
+                currentStaff.isAdmin
+                || (currentUser && record.createdByUid === currentUser.uid)
+            );
+        }
+
         function openDetailModal(rec) {
             activeDetailRecord = rec;
             $('m-plate').textContent = rec.plate || '-';
@@ -1258,8 +1265,7 @@
                 $('m-photo-section').classList.add('hidden');
             }
 
-            // Sadece İbrahim (Yönetici) Düzenle/Sil görebilir
-            $('admin-actions').classList.toggle('hidden', !currentStaff?.isAdmin);
+            $('admin-actions').classList.toggle('hidden', !canManageRecord(rec));
             $('detail-modal').classList.remove('hidden');
         }
 
@@ -1306,7 +1312,7 @@
                 clearPhoto();
             }
 
-            $('form-title').textContent = 'Kaydı Düzenle (Yönetici)';
+            $('form-title').textContent = 'Kaydı Düzenle';
             $('form-title-icon').className = 'fa-solid fa-pen-to-square';
             $('save-btn-text').textContent = 'Değişiklikleri Güncelle';
             $('cancel-edit-btn').classList.remove('hidden');
@@ -1320,6 +1326,13 @@
             }
 
             const editId = $('edit-record-id').value;
+            if (editId) {
+                const editingRecord = allRecords.find(record => record.id === editId);
+                if (!canManageRecord(editingRecord)) {
+                    showToast("Bu kaydı düzenleme yetkiniz yok.", "error");
+                    return;
+                }
+            }
             const modelVal = $('f-model').value === '__OTHER__' ? $('f-model-custom').value.trim() : $('f-model').value;
 
             const payload = {
@@ -1346,6 +1359,9 @@
                     showToast("Kayıt başarıyla güncellendi!", "success");
                 } else {
                     payload.createdAt = new Date().toISOString();
+                    payload.createdByUid = currentUser.uid;
+                    payload.createdByName = currentStaff?.name || currentUser.displayName || '';
+                    payload.createdByEmail = currentUser.email || '';
                     const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'key_records');
                     await addDoc(colRef, payload);
                     showToast("Yeni araç kaydı eklendi!", "success");
@@ -1361,7 +1377,7 @@
         }
 
         async function handleDeleteRecord() {
-            if (!activeDetailRecord || !currentStaff?.isAdmin) return;
+            if (!canManageRecord(activeDetailRecord)) return;
             $('confirm-modal').classList.add('hidden');
             setLoading(true, "Kayıt siliniyor...");
             try {
