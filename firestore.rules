@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'ibrahimmirioglu@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function hasApprovedAccess() {
+      return isAdmin() || (
+        request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/authorized_users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/authorized_users/$(request.auth.uid)).data.email == request.auth.token.email
+        && get(/databases/$(database)/documents/authorized_users/$(request.auth.uid)).data.active == true
+      );
+    }
+
+    match /access_requests/{uid} {
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['name', 'email', 'status', 'createdAt']);
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow update, delete: if isAdmin();
+    }
+
+    match /authorized_users/{uid} {
+      allow get: if isAdmin() || (request.auth != null && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /artifacts/{app}/public/data/{collection}/{document=**} {
+      allow read: if app == 'oto-anahtarci-app'
+        && collection == 'key_records'
+        && hasApprovedAccess();
+      allow create: if app == 'oto-anahtarci-app'
+        && collection == 'key_records'
+        && hasApprovedAccess();
+      allow update, delete: if app == 'oto-anahtarci-app'
+        && collection == 'key_records'
+        && isAdmin();
+    }
+  }
+}

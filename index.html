@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Oto Anahtarcı | Araç & Anahtar Kayıt Sistemi</title>
+    <meta name="theme-color" content="#070b14">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter -->
@@ -79,39 +82,37 @@
                 <p class="text-xs text-amber-400 font-medium uppercase tracking-widest mt-1">Araç & Anahtar Kayıt Sistemi</p>
             </div>
 
-            <!-- Usta Seçimi -->
-            <div class="mb-5">
-                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2.5">Usta Seçiniz</label>
-                <div class="grid grid-cols-2 gap-2.5" id="staff-selector-grid">
-                    <!-- JS ile doldurulacak -->
-                </div>
+            <div id="register-name-wrap" class="hidden mb-4">
+                <label for="register-name" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">Adınız</label>
+                <input type="text" id="register-name" maxlength="60" autocomplete="name" placeholder="Adınızı yazın"
+                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl py-3.5 px-4 text-white placeholder-slate-500 outline-none transition">
             </div>
-
-            <!-- Şifre Alanı -->
+            <div class="mb-4">
+                <label for="auth-email" class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">E-posta</label>
+                <input type="email" id="auth-email" autocomplete="username" placeholder="ornek@email.com"
+                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl py-3.5 px-4 text-white placeholder-slate-500 outline-none transition">
+            </div>
             <div class="mb-5">
-                <div class="flex justify-between items-center mb-1.5">
-                    <label for="auth-password" class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Şifreniz</label>
-                    <span id="auth-status-hint" class="text-[11px] text-amber-400 font-medium"></span>
-                </div>
                 <div class="relative">
                     <i class="fa-solid fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                    <input type="password" id="auth-password" placeholder="4+ haneli şifre girin" 
+                    <input type="password" id="auth-password" autocomplete="current-password" placeholder="En az 6 karakter"
                         class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl py-3.5 pl-11 pr-11 text-white placeholder-slate-500 outline-none transition">
                     <button type="button" id="toggle-pw-btn" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1">
                         <i class="fa-solid fa-eye"></i>
                     </button>
                 </div>
-                <p id="auth-info-note" class="text-[11px] text-slate-400 mt-2 leading-relaxed">
-                    İlk kez giriş yapıyorsanız belirlediğiniz şifre kaydedilecektir. Sonraki girişlerde aynı şifreyi kullanın.
-                </p>
             </div>
 
             <button id="login-submit-btn" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] text-navy-950 font-bold py-3.5 rounded-xl shadow-lg shadow-amber-500/20 transition flex items-center justify-center gap-2">
                 <span>Sisteme Giriş Yap</span>
                 <i class="fa-solid fa-arrow-right"></i>
             </button>
+            <button type="button" id="auth-mode-toggle" class="w-full text-amber-400 text-sm font-semibold mt-4">Hesabınız yok mu? Kayıt olun</button>
+            <p id="auth-info-note" class="text-[11px] text-slate-400 mt-3 text-center leading-relaxed">
+                Yeni hesaplar yönetici onayından sonra kayıtları görebilir.
+            </p>
         </div>
-        <p class="text-[11px] text-slate-500 mt-6 text-center">Tüm cihazlar anlık olarak ortak veri tabanına bağlıdır.</p>
+        <p class="text-[11px] text-slate-500 mt-6 text-center">E-posta doğrulaması ve yönetici onayı gereklidir.</p>
     </div>
 
     <!-- 2. ANA UYGULAMA EKRANI -->
@@ -132,11 +133,20 @@
                     </div>
                 </div>
             </div>
-            <button id="logout-btn" class="text-xs font-semibold text-slate-300 hover:text-white bg-navy-800 hover:bg-navy-700 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
-                <i class="fa-solid fa-right-from-bracket text-amber-500"></i>
-                <span>Çıkış</span>
-            </button>
+            <div class="flex items-center gap-2">
+                <button id="manage-access-btn" class="hidden text-xs font-semibold text-amber-300 bg-navy-800 border border-amber-500/40 px-3 py-2 rounded-xl">Üye istekleri</button>
+                <button id="logout-btn" class="text-xs font-semibold text-slate-300 hover:text-white bg-navy-800 hover:bg-navy-700 border border-slate-700 px-3 py-2 rounded-xl transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-right-from-bracket text-amber-500"></i>
+                    <span>Çıkış</span>
+                </button>
+            </div>
         </header>
+
+        <section id="approval-panel" class="hidden p-4 border-b border-slate-800">
+            <h3 class="font-bold text-white mb-3">Erişim bekleyen hesaplar</h3>
+            <div id="approval-list" class="flex flex-col gap-2"></div>
+            <p id="approval-empty" class="hidden text-sm text-slate-400">Bekleyen istek yok.</p>
+        </section>
 
         <!-- SEKME 1: ARA & LİSTE -->
         <main id="tab-list" class="p-4 flex-1">
@@ -461,7 +471,10 @@
     <!-- FIREBASE & UYGULAMA MANTIĞI -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
+            sendEmailVerification, signOut, onAuthStateChanged, updateProfile, reload
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { 
             getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, 
             collection, onSnapshot 
@@ -523,6 +536,7 @@
         // 2. FIREBASE BAŞLATMA
         // ============================================================
         const appId = 'oto-anahtarci-app';
+        const ADMIN_EMAIL = 'ibrahimmirioglu@gmail.com';
         const firebaseConfig = {
             apiKey: "AIzaSyDGG5CCJ7nj7fkZxFt_VIcDTSYeBc710FY",
             authDomain: "anahtarcii-kayit.firebaseapp.com",
@@ -535,9 +549,11 @@
 
         let app, db, auth, currentUser = null;
         let currentStaff = null; // { name, isAdmin }
-        let selectedStaffForLogin = null;
+        let authMode = 'login';
+        let authActionInProgress = false;
         let allRecords = [];
         let unsubscribeRecords = null;
+        let unsubscribeAccessRequests = null;
         let activeDetailRecord = null;
         let compressedPhotoBase64 = "";
 
@@ -571,14 +587,6 @@
             }
         }
 
-        // Şifre Hash (Basit SHA-256)
-        async function hashPassword(str) {
-            const msgBuffer = new TextEncoder().encode(str + "_anahtarci_salt");
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
-
         // Bugünün tarihini YYYY-MM-DD ver
         function getTodayISO() {
             const d = new Date();
@@ -603,38 +611,29 @@
         // ============================================================
         async function initApp() {
             try {
-                if (!firebaseConfig) {
-                    setLoading(false);
-                    showToast("Veri tabanı ayarları bulunamadı. Lütfen bağlantıyı kontrol edin.", "error");
-                    return;
-                }
                 app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
-
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-                currentUser = auth.currentUser;
-
                 setupUI();
-                
-                // Cihazda kayıtlı usta var mı? (Oturum hatırlama)
-                const savedStaffName = localStorage.getItem('oto_anahtarci_staff');
-                if (savedStaffName) {
-                    const found = STAFF_LIST.find(s => s.name === savedStaffName);
-                    if (found) {
-                        enterApp(found);
+                onAuthStateChanged(auth, async (user) => {
+                    currentUser = user;
+                    if (authActionInProgress) return;
+                    if (!user) {
+                        $('app-screen').classList.add('hidden');
+                        $('auth-screen').classList.remove('hidden');
                         setLoading(false);
                         return;
                     }
-                }
-                
-                // Yoksa giriş ekranını göster
-                $('auth-screen').classList.remove('hidden');
-                setLoading(false);
+                    setLoading(true, "Hesap kontrol ediliyor...");
+                    try {
+                        await processAuthenticatedUser(user);
+                    } catch (err) {
+                        console.error("Hesap kontrol hatası:", err);
+                        showToast("Hesap doğrulanamadı. İnternetinizi ve Firestore kurallarını kontrol edin.", "error");
+                    } finally {
+                        setLoading(false);
+                    }
+                });
             } catch (err) {
                 console.error("Başlatma hatası:", err);
                 setLoading(false);
@@ -647,21 +646,6 @@
         // 4. UI KURULUMU
         // ============================================================
         function setupUI() {
-            // Usta Seçim Butonları (Giriş Ekranı)
-            const grid = $('staff-selector-grid');
-            grid.innerHTML = '';
-            STAFF_LIST.forEach(staff => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'staff-btn bg-navy-900 hover:bg-navy-700 border border-slate-600 rounded-xl p-3 text-left transition flex items-center justify-between';
-                btn.innerHTML = `
-                    <span class="font-bold text-sm text-white">${staff.name}</span>
-                    ${staff.isAdmin ? '<i class="fa-solid fa-crown text-amber-400 text-xs" title="Yönetici"></i>' : '<i class="fa-solid fa-user text-slate-500 text-xs"></i>'}
-                `;
-                btn.onclick = () => selectStaffForLogin(staff, btn);
-                grid.appendChild(btn);
-            });
-
             // Şifre Göster/Gizle
             $('toggle-pw-btn').onclick = () => {
                 const input = $('auth-password');
@@ -675,14 +659,36 @@
                 }
             };
 
-            // Giriş Yap
-            $('login-submit-btn').onclick = handleLogin;
+            $('login-submit-btn').onclick = handleAuthAction;
+            $('auth-mode-toggle').onclick = () => {
+                authMode = authMode === 'login' ? 'register' : 'login';
+                $('register-name-wrap').classList.toggle('hidden', authMode !== 'register');
+                $('auth-password').autocomplete = authMode === 'register' ? 'new-password' : 'current-password';
+                $('login-submit-btn').querySelector('span').textContent = authMode === 'register' ? 'Hesap Oluştur' : 'Sisteme Giriş Yap';
+                $('auth-mode-toggle').textContent = authMode === 'register' ? 'Hesabınız var mı? Giriş yapın' : 'Hesabınız yok mu? Kayıt olun';
+                $('auth-info-note').textContent = authMode === 'register'
+                    ? 'E-posta adresinize doğrulama bağlantısı gönderilecektir.'
+                    : 'Yeni hesaplar e-posta doğrulaması ve yönetici onayı gerektirir.';
+            };
+            $('auth-password').addEventListener('keydown', event => {
+                if (event.key === 'Enter') handleAuthAction();
+            });
+            $('manage-access-btn').onclick = () => {
+                $('approval-panel').classList.toggle('hidden');
+            };
 
             // Çıkış Yap
-            $('logout-btn').onclick = () => {
-                localStorage.removeItem('oto_anahtarci_staff');
+            $('logout-btn').onclick = async () => {
+                try {
+                    await signOut(auth);
+                } catch (err) {
+                    console.error("Çıkış hatası:", err);
+                    showToast("Çıkış yapılamadı.", "error");
+                    return;
+                }
                 currentStaff = null;
                 if (unsubscribeRecords) unsubscribeRecords();
+                if (unsubscribeAccessRequests) unsubscribeAccessRequests();
                 $('app-screen').classList.add('hidden');
                 $('auth-screen').classList.remove('hidden');
                 $('auth-password').value = '';
@@ -794,73 +800,153 @@
             $('confirm-ok-btn').onclick = handleDeleteRecord;
         }
 
-        async function selectStaffForLogin(staff, btnEl) {
-            selectedStaffForLogin = staff;
-            document.querySelectorAll('.staff-btn').forEach(b => {
-                b.className = 'staff-btn bg-navy-900 hover:bg-navy-700 border border-slate-600 rounded-xl p-3 text-left transition flex items-center justify-between';
-            });
-            btnEl.className = 'staff-btn bg-amber-500/20 border-2 border-amber-500 rounded-xl p-3 text-left transition flex items-center justify-between';
+        async function handleAuthAction() {
+            const email = $('auth-email').value.trim().toLowerCase();
+            const password = $('auth-password').value;
+            const name = $('register-name').value.trim();
+            if (!email || !password || (authMode === 'register' && !name)) {
+                showToast("Lütfen gerekli alanları doldurun.", "error");
+                return;
+            }
+            if (password.length < 6) {
+                showToast("Şifre en az 6 karakter olmalıdır.", "error");
+                return;
+            }
 
-            // Firestore'da şifre var mı kontrol et
-            if (!currentUser) return;
+            authActionInProgress = true;
+            setLoading(true, authMode === 'register' ? "Hesap oluşturuluyor..." : "Giriş yapılıyor...");
             try {
-                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'staff_users', staff.name);
-                const snap = await getDoc(userRef);
-                if (snap.exists() && snap.data().passwordHash) {
-                    $('auth-status-hint').textContent = "Kayıtlı şifrenizi girin";
+                if (authMode === 'register') {
+                    const credential = await createUserWithEmailAndPassword(auth, email, password);
+                    await updateProfile(credential.user, { displayName: name });
+                    await sendEmailVerification(credential.user);
+                    await signOut(auth);
+                    authMode = 'login';
+                    $('register-name-wrap').classList.add('hidden');
+                    $('login-submit-btn').querySelector('span').textContent = 'Sisteme Giriş Yap';
+                    $('auth-mode-toggle').textContent = 'Hesabınız yok mu? Kayıt olun';
+                    $('auth-info-note').textContent = 'E-postanızı doğruladıktan sonra giriş yapın. Erişim için yönetici onayı gereklidir.';
+                    $('auth-email').value = email;
+                    $('auth-password').value = '';
+                    showToast("Doğrulama bağlantısı e-postanıza gönderildi.", "success");
                 } else {
-                    $('auth-status-hint').textContent = "İlk giriş: Şifre belirleyin";
+                    const credential = await signInWithEmailAndPassword(auth, email, password);
+                    await processAuthenticatedUser(credential.user);
                 }
-            } catch (e) {
-                console.log(e);
+            } catch (err) {
+                console.error("Kimlik doğrulama hatası:", err);
+                const messages = {
+                    'auth/email-already-in-use': "Bu e-posta ile zaten hesap var; giriş yapmayı deneyin.",
+                    'auth/invalid-email': "E-posta adresini kontrol edin.",
+                    'auth/invalid-credential': "E-posta veya şifre hatalı.",
+                    'auth/user-not-found': "Bu e-posta ile hesap bulunamadı.",
+                    'auth/wrong-password': "E-posta veya şifre hatalı.",
+                    'auth/weak-password': "Şifre en az 6 karakter olmalıdır.",
+                    'auth/network-request-failed': "İnternet bağlantınızı kontrol edin.",
+                    'permission-denied': "Veri erişimi reddedildi. Firebase Firestore kurallarını yayımlayın."
+                };
+                showToast(messages[err.code] || "İşlem tamamlanamadı. Bilgileri ve interneti kontrol edin.", "error");
+            } finally {
+                authActionInProgress = false;
+                setLoading(false);
             }
         }
 
-        async function handleLogin() {
-            if (!selectedStaffForLogin) {
-                showToast("Lütfen listeden isminizi seçin!", "error");
+        async function processAuthenticatedUser(user) {
+            await reload(user);
+            await user.getIdToken(true);
+            currentUser = auth.currentUser;
+            if (!currentUser?.email) {
+                $('auth-screen').classList.remove('hidden');
+                $('app-screen').classList.add('hidden');
+                await signOut(auth);
                 return;
             }
-            const pw = $('auth-password').value.trim();
-            if (pw.length < 4) {
-                showToast("Şifre en az 4 karakter olmalıdır.", "error");
-                return;
-            }
-            if (!currentUser) {
-                showToast("Sunucu bağlantısı henüz kurulmadı.", "error");
+            if (!currentUser?.emailVerified) {
+                $('auth-screen').classList.remove('hidden');
+                $('app-screen').classList.add('hidden');
+                $('auth-info-note').textContent = "Devam etmek için e-posta kutunuzdaki doğrulama bağlantısına tıklayın. Sonra tekrar giriş yapın.";
+                await signOut(auth);
                 return;
             }
 
-            setLoading(true, "Giriş kontrol ediliyor...");
+            const email = currentUser.email.toLowerCase();
+            if (email === ADMIN_EMAIL) {
+                enterApp({ name: currentUser.displayName || "İbrahim", isAdmin: true });
+                return;
+            }
+
+            const accessRef = doc(db, 'authorized_users', currentUser.uid);
+            const accessSnap = await getDoc(accessRef);
+            if (accessSnap.exists() && accessSnap.data().email === email && accessSnap.data().active === true) {
+                enterApp({ name: accessSnap.data().name, isAdmin: false });
+                return;
+            }
+
+            const requestRef = doc(db, 'access_requests', currentUser.uid);
+            const requestSnap = await getDoc(requestRef);
+            if (!requestSnap.exists()) {
+                await setDoc(requestRef, {
+                    name: currentUser.displayName || email,
+                    email,
+                    status: 'pending',
+                    createdAt: new Date().toISOString()
+                });
+            }
+            $('app-screen').classList.add('hidden');
+            $('auth-screen').classList.remove('hidden');
+            $('auth-info-note').textContent = "Hesabınız doğrulandı. Yönetici onayı bekleniyor; onaylanınca tekrar giriş yapabilirsiniz.";
+            showToast("Erişim için yönetici onayı bekleniyor.", "info");
+        }
+
+        function listenForAccessRequests() {
+            if (unsubscribeAccessRequests) unsubscribeAccessRequests();
+            unsubscribeAccessRequests = onSnapshot(collection(db, 'access_requests'), snapshot => {
+                const list = $('approval-list');
+                list.replaceChildren();
+                const requests = snapshot.docs.filter(item => item.data().status === 'pending');
+                $('approval-empty').classList.toggle('hidden', requests.length > 0);
+                requests.forEach(item => {
+                    const data = item.data();
+                    const row = document.createElement('div');
+                    row.className = 'bg-navy-800 border border-slate-700 rounded-xl p-3 flex items-center justify-between gap-3';
+                    const details = document.createElement('div');
+                    const person = document.createElement('p');
+                    person.className = 'text-sm font-bold text-white';
+                    person.textContent = data.name || 'İsim yok';
+                    const address = document.createElement('p');
+                    address.className = 'text-xs text-slate-400';
+                    address.textContent = data.email || '';
+                    details.append(person, address);
+                    const button = document.createElement('button');
+                    button.className = 'bg-emerald-600 text-white text-xs font-bold px-3 py-2 rounded-lg';
+                    button.textContent = 'Onayla';
+                    button.onclick = () => approveAccessRequest(item.id, data);
+                    row.append(details, button);
+                    list.appendChild(row);
+                });
+            }, error => {
+                console.error("Üye istekleri alınamadı:", error);
+                showToast("Üye istekleri yüklenemedi. Firestore kurallarını kontrol edin.", "error");
+            });
+        }
+
+        async function approveAccessRequest(uid, request) {
             try {
-                const hashed = await hashPassword(pw);
-                const userRef = doc(db, 'artifacts', appId, 'public', 'data', 'staff_users', selectedStaffForLogin.name);
-                const snap = await getDoc(userRef);
-
-                if (snap.exists() && snap.data().passwordHash) {
-                    if (snap.data().passwordHash !== hashed) {
-                        setLoading(false);
-                        showToast("Hatalı şifre! Lütfen tekrar deneyin.", "error");
-                        return;
-                    }
-                } else {
-                    // İlk giriş: Şifreyi oluştur
-                    await setDoc(userRef, {
-                        name: selectedStaffForLogin.name,
-                        isAdmin: selectedStaffForLogin.isAdmin,
-                        passwordHash: hashed,
-                        createdAt: new Date().toISOString()
-                    });
-                    showToast("Şifreniz başarıyla oluşturuldu!", "success");
-                }
-
-                localStorage.setItem('oto_anahtarci_staff', selectedStaffForLogin.name);
-                enterApp(selectedStaffForLogin);
+                await setDoc(doc(db, 'authorized_users', uid), {
+                    name: request.name,
+                    email: request.email,
+                    active: true,
+                    createdAt: new Date().toISOString()
+                });
+                await updateDoc(doc(db, 'access_requests', uid), {
+                    status: 'approved',
+                    approvedAt: new Date().toISOString()
+                });
+                showToast(`${request.name} için erişim açıldı.`, "success");
             } catch (err) {
-                console.error(err);
-                showToast("Giriş sırasında hata oluştu. İnternetinizi kontrol edin.", "error");
-            } finally {
-                setLoading(false);
+                console.error("Üye onaylanamadı:", err);
+                showToast("Üye onaylanamadı. Firestore kurallarını kontrol edin.", "error");
             }
         }
 
@@ -870,13 +956,22 @@
             $('app-screen').classList.remove('hidden');
             $('header-user-name').textContent = staff.name;
             $('admin-badge').classList.toggle('hidden', !staff.isAdmin);
+            $('manage-access-btn').classList.toggle('hidden', !staff.isAdmin);
+            $('approval-panel').classList.add('hidden');
             
             // Yapan usta kutusunu ayarla
+            if (![...$('f-staff').options].some(option => option.value === staff.name)) {
+                const option = document.createElement('option');
+                option.value = staff.name;
+                option.textContent = staff.name;
+                $('f-staff').appendChild(option);
+            }
             $('f-staff').value = staff.name;
             $('f-staff').disabled = !staff.isAdmin;
 
             switchTab('list');
             listenToRecords();
+            if (staff.isAdmin) listenForAccessRequests();
         }
 
         function switchTab(tab) {
@@ -1272,6 +1367,14 @@
 
         // Uygulamayı başlat
         window.addEventListener('load', initApp);
+    </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .catch(error => console.error('Service worker registration failed:', error));
+            });
+        }
     </script>
 </body>
 </html>
