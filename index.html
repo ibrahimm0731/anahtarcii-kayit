@@ -522,8 +522,16 @@
         // ============================================================
         // 2. FIREBASE BAŞLATMA
         // ============================================================
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'oto-anahtarci-app';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = 'oto-anahtarci-app';
+        const firebaseConfig = {
+            apiKey: "AIzaSyDGG5CCJ7nj7fkZxFt_VIcDTSYeBc710FY",
+            authDomain: "anahtarcii-kayit.firebaseapp.com",
+            projectId: "anahtarcii-kayit",
+            storageBucket: "anahtarcii-kayit.firebasestorage.app",
+            messagingSenderId: "898470844520",
+            appId: "1:898470844520:web:3042f4b8e17c461ae4c3dd",
+            measurementId: "G-XRRZXN9396"
+        };
 
         let app, db, auth, currentUser = null;
         let currentStaff = null; // { name, isAdmin }
