@@ -219,12 +219,19 @@
                 <form id="record-form" class="flex flex-col gap-4">
                     <input type="hidden" id="edit-record-id" value="">
 
-                    <!-- Tarih ve Plaka -->
+                    <!-- Tarih, Saat ve Plaka -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tarih *</label>
-                            <input type="date" id="f-date" required
-                                class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Tarih *</label>
+                                <input type="date" id="f-date" required
+                                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Saat *</label>
+                                <input type="time" id="f-time" required
+                                    class="w-full bg-navy-900 border border-slate-600 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white outline-none transition">
+                            </div>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1.5">Araç Plakası *</label>
@@ -605,6 +612,11 @@
             const d = new Date();
             const pad = (n) => String(n).padStart(2, '0');
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+
+        function getCurrentTime() {
+            const d = new Date();
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         }
 
         function formatDateTR(isoStr) {
@@ -1207,7 +1219,7 @@
                             <span>${escapeHtml(rec.plate || '-')}</span>
                         </div>
                         <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
-                            ${escapeHtml(formatDateTR(rec.date))}
+                            ${escapeHtml(`${formatDateTR(rec.date)}${rec.time ? ` · ${rec.time}` : ''}`)}
                         </span>
                     </div>
 
@@ -1250,7 +1262,7 @@
             activeDetailRecord = rec;
             $('m-plate').textContent = rec.plate || '-';
             $('m-customer').textContent = rec.customer || '-';
-            $('m-date').textContent = formatDateTR(rec.date);
+            $('m-date').textContent = `${formatDateTR(rec.date)}${rec.time ? ` · ${rec.time}` : ''}`;
             $('m-car').textContent = `${rec.brand || ''} ${rec.model || ''} (${rec.year || '-'})`;
             $('m-staff').textContent = rec.staff || '-';
             $('m-tooth').textContent = rec.toothCode || 'Yok';
@@ -1276,6 +1288,7 @@
             $('record-form').reset();
             $('edit-record-id').value = '';
             $('f-date').value = getTodayISO();
+            $('f-time').value = getCurrentTime();
             if (currentStaff) {
                 $('f-staff').value = currentStaff.name;
             }
@@ -1291,6 +1304,7 @@
         function loadRecordIntoForm(rec) {
             $('edit-record-id').value = rec.id;
             $('f-date').value = rec.date || getTodayISO();
+            $('f-time').value = rec.time || '';
             $('f-plate').value = rec.plate || '';
             $('f-customer').value = rec.customer || '';
             $('f-brand').value = rec.brand || '';
@@ -1337,6 +1351,7 @@
 
             const payload = {
                 date: $('f-date').value,
+                time: $('f-time').value,
                 plate: formatPlate($('f-plate').value),
                 customer: $('f-customer').value.trim(),
                 brand: $('f-brand').value.trim(),
